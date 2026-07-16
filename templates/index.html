@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS AI Face Analytics | Enterprise Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(224, 242, 254, 0.45) 0px, transparent 550px),
+                radial-gradient(at 100% 0%, rgba(239, 246, 255, 0.6) 0px, transparent 550px),
+                radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.75) 0px, transparent 550px);
+            background-attachment: fixed;
+        }
+        
+        /* Smooth Scroll & Transitions */
+        * {
+            transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-blue-500/25">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-extrabold tracking-tight text-slate-900">AWS Rekognition AI</span>
+                        <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200/80 rounded-full">Enterprise v2.4</span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500">Deep Biometric Facial Expression & Attribute Engine</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3 sm:space-x-6 text-xs sm:text-sm font-semibold text-slate-600">
+                <div class="hidden sm:flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200/80 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Region: <strong class="font-bold">ap-south-1</strong></span>
+                </div>
+                <div class="hidden md:flex items-center gap-2 text-slate-600 bg-slate-100/80 px-3 py-1 rounded-full border border-slate-200">
+                    <i class="fa-solid fa-database text-blue-600"></i>
+                    <span>DynamoDB: <strong class="text-slate-800">FaceDetection</strong></span>
+                </div>
+                <button onclick="resetApplication()" id="topResetBtn" class="hidden flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">
+                    <i class="fa-solid fa-rotate-right"></i> Reset Scan
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container (No-Scroll Side-by-Side Viewport) -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Hero Introduction Banner (Compact & Executive) -->
+        <div class="bg-gradient-to-r from-white via-blue-50/40 to-white border border-slate-200/80 rounded-2xl p-6 mb-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/70 text-blue-800 text-xs font-bold uppercase tracking-wide mb-3">
+                    <i class="fa-solid fa-bolt text-blue-600"></i> Single-Page Real-Time Biometric Engine
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                    Instant Facial Attribute & Expression Profiling
+                </h1>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    Upload your image to run cloud-native AI inference right in place. Powered by AWS S3 secure object storage, AWS Lambda triggers, and real-time DynamoDB indexing—with zero page reloads.
+                </p>
+            </div>
+            <div class="flex flex-wrap md:flex-col justify-end gap-2.5 text-xs font-semibold text-slate-600 shrink-0">
+                <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                    <i class="fa-solid fa-check-circle text-emerald-500 text-sm"></i>
+                    <span>99.8% Rekognition Precision</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                    <i class="fa-solid fa-shield-halved text-blue-600 text-sm"></i>
+                    <span>AES-256 S3 Encryption</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2-Column Responsive Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- LEFT PANEL: Upload & Pre-Flight Inspection (Col-Span 5) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Upload Dropzone Card -->
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-md shadow-slate-100 relative overflow-hidden">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-xs">
+                                1
+                            </span>
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-900">Upload Facial Portrait</h2>
+                                <p class="text-xs text-slate-500 font-medium">Select high-clarity front-facing image</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full">JPG / PNG</span>
+                    </div>
+
+                    <!-- Dropzone Area -->
+                    <div id="dropzone" 
+                         class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center bg-slate-50/70 hover:bg-blue-50/50 hover:border-blue-500 cursor-pointer transition relative group">
+                        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
+                        
+                        <div class="flex flex-col items-center justify-center gap-3">
+                            <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-blue-600 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition duration-200">
+                                <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">Drag & Drop portrait image here</p>
+                                <p class="text-xs text-slate-500 mt-0.5">or <span class="text-blue-600 font-semibold underline underline-offset-2">browse files</span> from your computer</p>
+                            </div>
+                            <span class="text-[11px] text-slate-400 font-medium mt-1">Maximum file size: 10 MB</span>
+                        </div>
+                    </div>
+
+                    <!-- Selected Image Preview & Inspection Card (Hidden initially) -->
+                    <div id="previewCard" class="hidden mt-6 pt-6 border-t border-slate-100 transition-all duration-300">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Pre-Flight Inspection
+                            </span>
+                            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> Ready for Ingestion
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3.5 items-center bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 mb-5">
+                            <div class="col-span-1">
+                                <img id="imagePreview" src="" alt="Selected Preview" class="w-full h-24 object-cover rounded-lg border border-slate-200 shadow-xs" />
+                            </div>
+                            <div class="col-span-2 space-y-2 text-xs">
+                                <div class="flex justify-between items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200/60 shadow-2xs">
+                                    <span class="text-slate-500 font-semibold">Filename</span>
+                                    <span id="previewFilename" class="font-bold text-slate-800 truncate max-w-[140px]" title="Filename">image.jpg</span>
+                                </div>
+                                <div class="flex justify-between items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200/60 shadow-2xs">
+                                    <span class="text-slate-500 font-semibold">MIME Type</span>
+                                    <span id="previewMimetype" class="font-bold text-blue-600">image/jpeg</span>
+                                </div>
+                                <div class="flex justify-between items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200/60 shadow-2xs">
+                                    <span class="text-slate-500 font-semibold">File Size</span>
+                                    <span id="previewFilesize" class="font-bold text-slate-700">0.0 MB</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-3">
+                            <button onclick="clearSelectedFile()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-xmark"></i> Clear
+                            </button>
+                            <button id="analyzeBtn" onclick="startAnalysisPipeline()" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-5 rounded-xl text-xs sm:text-sm shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transform hover:-translate-y-0.5 active:translate-y-0 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-rocket"></i> Upload 
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AWS Pipeline Architecture Help Card -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-5 text-white shadow-md">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-400 mb-3">
+                        <i class="fa-solid fa-server"></i> Automated Cloud Workflow
+                    </div>
+                    <div class="space-y-3 text-xs text-slate-300 font-medium">
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">1</div>
+                            <p>Direct HTTPS secure upload into S3 Bucket <code class="text-blue-300 bg-slate-800 px-1.5 py-0.5 rounded text-[11px]">face-expression-demo</code>.</p>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">2</div>
+                            <p>S3 Object trigger executes AWS Lambda for Rekognition deep facial attribute extraction.</p>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-5 h-5 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">3</div>
+                            <p>Real-time indexing to DynamoDB Table <code class="text-purple-300 bg-slate-800 px-1.5 py-0.5 rounded text-[11px]">FaceDetection</code> polled seamlessly right in this viewport.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT PANEL: Live AI Analytics & Biometric Engine (Col-Span 7) -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                
+                <!-- STATE 1: IDLE / WAITING FOR UPLOAD -->
+                <div id="stateIdle" class="bg-white border border-slate-200/90 rounded-2xl p-10 text-center shadow-md shadow-slate-100 flex flex-col items-center justify-center min-h-[500px]">
+                    <div class="w-20 h-20 rounded-3xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-3xl mb-5 shadow-inner">
+                        <i class="fa-solid fa-face-smile-wink"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 mb-2">Awaiting Facial Portrait Ingestion</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed mb-8">
+                        Upload an image from the panel on the left to trigger real-time AI biometric extraction. All results will render directly in this viewport—no scrolling down required.
+                    </p>
+
+                    <div class="grid grid-cols-3 gap-4 w-full max-w-lg">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                            <i class="fa-solid fa-bolt text-amber-500 text-lg mb-1.5"></i>
+                            <div class="text-xs font-bold text-slate-800">Real-Time Polling</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Sub-Second Index</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                            <i class="fa-solid fa-fingerprint text-blue-600 text-lg mb-1.5"></i>
+                            <div class="text-xs font-bold text-slate-800">12+ Biometrics</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Confidence Scoring</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                            <i class="fa-solid fa-lock text-emerald-600 text-lg mb-1.5"></i>
+                            <div class="text-xs font-bold text-slate-800">Zero-Scroll UI</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Instant In-Place</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATE 2: ACTIVE PROCESSING CONSOLE (Polling Loop) -->
+                <div id="stateProcessing" class="hidden bg-white border border-blue-200 rounded-2xl p-8 shadow-xl shadow-blue-500/5 min-h-[500px] flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <span class="relative flex h-3.5 w-3.5">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-600"></span>
+                                </span>
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">AWS AI Processing Console</h3>
+                                    <p class="text-xs text-slate-500 font-medium">Executing Rekognition AI inference & DynamoDB item check</p>
+                                </div>
+                            </div>
+                            <span id="elapsedTimerBadge" class="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold rounded-full">
+                                0 / 30 sec elapsed
+                            </span>
+                        </div>
+
+                        <!-- Live Step Indicators -->
+                        <div class="space-y-4 mb-8">
+                            <div id="stepS3" class="flex items-center justify-between p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs font-bold text-slate-800 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">
+                                        <i class="fa-solid fa-spinner fa-spin" id="stepS3Icon"></i>
+                                    </span>
+                                    <span>Step 1: Uploading object to S3 & verifying cloud storage</span>
+                                </div>
+                                <span id="stepS3Status" class="text-blue-600 font-extrabold">In Progress...</span>
+                            </div>
+
+                            <div id="stepAI" class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-400 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
+                                        2
+                                    </span>
+                                    <span>Step 2: AWS Lambda Deep Facial Feature Extraction</span>
+                                </div>
+                                <span id="stepAIStatus" class="text-slate-400 font-medium">Waiting...</span>
+                            </div>
+
+                            <div id="stepDynamo" class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-400 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
+                                        3
+                                    </span>
+                                    <span>Step 3: Indexing & querying DynamoDB table item</span>
+                                </div>
+                                <span id="stepDynamoStatus" class="text-slate-400 font-medium">Waiting...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Animated Progress Bar & Live Status Ticker -->
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-5">
+                        <div class="flex justify-between items-center text-xs font-bold text-slate-700 mb-2.5">
+                            <span id="processingLiveStatus" class="flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles text-blue-600 animate-pulse"></i>
+                                <span>Processing biometric neural network...</span>
+                            </span>
+                            <span id="progressPercentage" class="text-blue-600 font-extrabold text-sm">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden shadow-inner">
+                            <div id="progressBarFill" class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 h-3 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATE 3: COMPLETED BIOMETRIC REPORT (No Scroll In-Place Viewport) -->
+                <div id="stateReport" class="hidden flex flex-col gap-6">
+                    
+                    <!-- Report Header Banner -->
+                    <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+                        
+                        <div class="flex items-center gap-4 relative z-10">
+                            <div id="reportEmotionEmoji" class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-3xl font-bold shrink-0 shadow-md">
+                                😊
+                            </div>
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                                    Verified Biometric Profile
+                                </span>
+                                <h2 id="reportMainTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+                                    CALM EXPRESSION
+                                </h2>
+                                <p class="text-xs text-blue-100 font-medium">Verified by AWS Rekognition & stored in DynamoDB table</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 relative z-10 shrink-0">
+                            <button onclick="resetApplication()" class="px-4 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold rounded-xl text-xs sm:text-sm shadow-md hover:shadow-lg transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-right"></i> Scan Another Image
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Category 1: Demographics & Primary Emotion Profile -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100 text-sm font-extrabold text-slate-800">
+                            <span class="w-2.5 h-5 bg-blue-600 rounded-sm"></span>
+                            <h3>Primary Demographics & Emotion Breakdown</h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <!-- Emotion -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-face-smile text-blue-600"></i> Emotion
+                                </div>
+                                <div id="metricEmotion" class="text-lg font-extrabold text-slate-900 truncate">CALM</div>
+                            </div>
+                            <!-- Emotion Confidence -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-bullseye text-blue-600"></i> Confidence
+                                </div>
+                                <div id="metricEmotionConf" class="text-lg font-extrabold text-blue-600">99.8%</div>
+                            </div>
+                            <!-- Gender -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-venus-mars text-indigo-600"></i> Gender
+                                </div>
+                                <div id="metricGender" class="text-lg font-extrabold text-slate-900 truncate">Female</div>
+                            </div>
+                            <!-- Gender Confidence -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-check-double text-indigo-600"></i> Gender Conf
+                                </div>
+                                <div id="metricGenderConf" class="text-lg font-extrabold text-indigo-600">99.9%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category 2: Biometric Confidence & Facial Expressions -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100 text-sm font-extrabold text-slate-800">
+                            <span class="w-2.5 h-5 bg-indigo-600 rounded-sm"></span>
+                            <h3>Biometric Confidence & Facial Expressions</h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <!-- Age Range -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-indigo-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-calendar-days text-indigo-600"></i> Age Estimate
+                                </div>
+                                <div id="metricAge" class="text-lg font-extrabold text-slate-900">22-28 yrs</div>
+                            </div>
+                            <!-- Face Confidence -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-indigo-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-user-shield text-indigo-600"></i> Face Conf
+                                </div>
+                                <div id="metricFaceConf" class="text-lg font-extrabold text-emerald-600">99.9%</div>
+                            </div>
+                            <!-- Smile -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-indigo-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-face-laugh text-amber-500"></i> Smile Detected
+                                </div>
+                                <div id="metricSmile" class="text-lg font-extrabold text-slate-900">True</div>
+                            </div>
+                            <!-- Upload Time -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-indigo-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-clock text-blue-600"></i> Indexed At
+                                </div>
+                                <div id="metricTime" class="text-xs font-bold text-slate-700 truncate mt-1">2026-07-14 23:14:53</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category 3: Grooming & Eyewear Analysis -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100 text-sm font-extrabold text-slate-800">
+                            <span class="w-2.5 h-5 bg-purple-600 rounded-sm"></span>
+                            <h3>Grooming & Eyewear Analysis</h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <!-- Beard -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-purple-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-user-check text-purple-600"></i> Beard
+                                </div>
+                                <div id="metricBeard" class="text-lg font-extrabold text-slate-900">False</div>
+                            </div>
+                            <!-- Mustache -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-purple-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-user-tag text-purple-600"></i> Mustache
+                                </div>
+                                <div id="metricMustache" class="text-lg font-extrabold text-slate-900">False</div>
+                            </div>
+                            <!-- Eyeglasses -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-purple-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-glasses text-purple-600"></i> Eyeglasses
+                                </div>
+                                <div id="metricEyeglasses" class="text-lg font-extrabold text-slate-900">False</div>
+                            </div>
+                            <!-- Sunglasses -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 hover:border-purple-400 transition">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-sunglasses text-purple-600"></i> Sunglasses
+                                </div>
+                                <div id="metricSunglasses" class="text-lg font-extrabold text-slate-900">False</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- STATE 4: ERROR CARD (if DynamoDB item not found or error) -->
+                <div id="stateError" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-900 shadow-sm">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h3 id="errorTitle" class="text-base font-extrabold text-rose-900">Analysis Error Encountered</h3>
+                            <p class="text-xs text-rose-700">Please review diagnostic details below</p>
+                        </div>
+                    </div>
+                    <div id="errorDetails" class="bg-white/80 border border-rose-200/80 rounded-xl p-4 text-xs font-semibold text-rose-800 space-y-1.5">
+                        <!-- Error text dynamically injected -->
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="resetApplication()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-right"></i> Try Again
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Client-Side Javascript Controller -->
+    <script>
+        let selectedFile = null;
+        let pollingInterval = null;
+        let isProcessing = false;
+
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const previewCard = document.getElementById('previewCard');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewFilename = document.getElementById('previewFilename');
+        const previewMimetype = document.getElementById('previewMimetype');
+        const previewFilesize = document.getElementById('previewFilesize');
+        const topResetBtn = document.getElementById('topResetBtn');
+
+        // State containers
+        const stateIdle = document.getElementById('stateIdle');
+        const stateProcessing = document.getElementById('stateProcessing');
+        const stateReport = document.getElementById('stateReport');
+        const stateError = document.getElementById('stateError');
+
+        // Drag and drop event handling
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('border-blue-500', 'bg-blue-50/80');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('border-blue-500', 'bg-blue-50/80');
+            }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files.length > 0) {
+                handleFileSelection(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelection(file) {
+            if (!file.type.match('image.*')) {
+                showError("Invalid File Format", "Please select a valid JPG, JPEG, or PNG image file.");
+                return;
+            }
+
+            selectedFile = file;
+            previewFilename.textContent = file.name;
+            previewMimetype.textContent = file.type || "image/jpeg";
+            previewFilesize.textContent = (file.size / (1024 * 1024)).toFixed(2) + " MB";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                previewCard.classList.remove('hidden');
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function clearSelectedFile() {
+            if (isProcessing) return;
+            selectedFile = null;
+            fileInput.value = "";
+            previewCard.classList.add('hidden');
+            resetStatesToIdle();
+        }
+
+        function resetStatesToIdle() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            isProcessing = false;
+            stateIdle.classList.remove('hidden');
+            stateProcessing.classList.add('hidden');
+            stateReport.classList.add('hidden');
+            stateError.classList.add('hidden');
+            topResetBtn.classList.add('hidden');
+        }
+
+        function resetApplication() {
+            clearSelectedFile();
+        }
+
+        function switchState(targetState) {
+            stateIdle.classList.add('hidden');
+            stateProcessing.classList.add('hidden');
+            stateReport.classList.add('hidden');
+            stateError.classList.add('hidden');
+            targetState.classList.remove('hidden');
+
+            if (targetState === stateReport || targetState === stateError) {
+                topResetBtn.classList.remove('hidden');
+            } else {
+                topResetBtn.classList.add('hidden');
+            }
+        }
+
+        function showError(title, details) {
+            switchState(stateError);
+            document.getElementById('errorTitle').textContent = title;
+            document.getElementById('errorDetails').innerHTML = `<p>${details}</p>`;
+        }
+
+        // Main AJAX Upload & Analysis Pipeline
+        async function startAnalysisPipeline() {
+            if (!selectedFile || isProcessing) return;
+            isProcessing = true;
+
+            // Switch UI immediately to processing without scrolling down
+            switchState(stateProcessing);
+
+            // Reset progress bars and steps
+            updateStepStatus('stepS3', 'In Progress...', 'blue');
+            updateStepStatus('stepAI', 'Waiting...', 'slate');
+            updateStepStatus('stepDynamo', 'Waiting...', 'slate');
+            updateProgressBar(5, 'Uploading image to S3 secure bucket...', 0);
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                // Step 1: Upload to S3 via Flask route
+                const uploadResponse = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const uploadData = await uploadResponse.json();
+
+                if (!uploadResponse.ok || uploadData.status === 'error') {
+                    throw new Error(uploadData.message || 'Failed to upload image to S3');
+                }
+
+                updateStepStatus('stepS3', 'Completed ✓', 'emerald');
+                updateStepStatus('stepAI', 'Triggered Lambda -> Rekognition AI...', 'blue');
+                updateStepStatus('stepDynamo', 'Polling Table for Biometrics...', 'blue');
+                updateProgressBar(15, 'S3 verified. AI neural network processing...', 1);
+
+                // Step 2 & 3: Polling DynamoDB via /api/status/<filename>
+                startPollingStatus(uploadData.filename);
+
+            } catch (error) {
+                isProcessing = false;
+                showError('Upload & Cloud Verification Failed', error.message);
+            }
+        }
+
+        function updateStepStatus(stepId, text, colorTheme) {
+            const el = document.getElementById(stepId);
+            const statusEl = document.getElementById(stepId + 'Status');
+            statusEl.textContent = text;
+
+            if (colorTheme === 'emerald') {
+                el.className = 'flex items-center justify-between p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-slate-800 transition-all';
+                statusEl.className = 'text-emerald-600 font-extrabold';
+                if (stepId === 'stepS3') document.getElementById('stepS3Icon').className = 'fa-solid fa-check';
+            } else if (colorTheme === 'blue') {
+                el.className = 'flex items-center justify-between p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-slate-800 transition-all';
+                statusEl.className = 'text-blue-600 font-extrabold animate-pulse';
+            } else {
+                el.className = 'flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-400 transition-all';
+                statusEl.className = 'text-slate-400 font-medium';
+            }
+        }
+
+        function updateProgressBar(percentage, statusText, elapsedSeconds) {
+            document.getElementById('progressBarFill').style.width = percentage + '%';
+            document.getElementById('progressPercentage').textContent = Math.round(percentage) + '%';
+            document.getElementById('processingLiveStatus').innerHTML = `
+                <i class="fa-solid fa-wand-magic-sparkles text-blue-600 animate-pulse"></i>
+                <span>${statusText}</span>
+            `;
+            document.getElementById('elapsedTimerBadge').textContent = `${elapsedSeconds} / 30 sec elapsed`;
+        }
+
+        function startPollingStatus(filename) {
+            let elapsedSeconds = 1;
+            const maxSeconds = 30;
+
+            if (pollingInterval) clearInterval(pollingInterval);
+
+            pollingInterval = setInterval(async () => {
+                elapsedSeconds++;
+                const progressPercentage = Math.min(15 + (elapsedSeconds / maxSeconds) * 85, 98);
+                updateProgressBar(progressPercentage, `🔍 AWS Rekognition & DynamoDB Indexing... (${elapsedSeconds}s)`, elapsedSeconds);
+
+                try {
+                    const statusResponse = await fetch(`/api/status/${encodeURIComponent(filename)}`);
+                    const statusData = await statusResponse.json();
+
+                    if (statusData.status === 'completed' && statusData.item) {
+                        clearInterval(pollingInterval);
+                        isProcessing = false;
+                        updateStepStatus('stepAI', 'Inference Completed ✓', 'emerald');
+                        updateStepStatus('stepDynamo', 'Item Indexed in DynamoDB ✓', 'emerald');
+                        updateProgressBar(100, 'Biometric Analysis Completed!', elapsedSeconds);
+
+                        setTimeout(() => {
+                            renderBiometricReport(statusData.item);
+                        }, 400);
+                        return;
+                    }
+
+                    if (elapsedSeconds >= maxSeconds) {
+                        clearInterval(pollingInterval);
+                        isProcessing = false;
+                        showError('Timeout: No Record Found in DynamoDB', `
+                            After 30 seconds, no record for <strong>${filename}</strong> was found in the <strong>FaceDetection</strong> table.<br><br>
+                            <strong>Possible reasons:</strong><br>
+                            • Lambda function timed out or never executed for this S3 object<br>
+                            • Lambda execution failed due to unparseable facial geometry<br>
+                            • Different image_name stored in DynamoDB primary key<br>
+                            • Deep AI inference is experiencing cloud latency<br><br>
+                            Please check AWS CloudWatch Logs for your Lambda function.
+                        `);
+                    }
+                } catch (err) {
+                    // Continue polling unless timeout reached
+                    console.error('Polling error:', err);
+                }
+            }, 1000);
+        }
+
+        function renderBiometricReport(item) {
+            switchState(stateReport);
+
+            // Emotion mapping for emoji
+            const emotionEmojis = {
+                'CALM': '😊',
+                'HAPPY': '😁',
+                'SAD': '😢',
+                'ANGRY': '😡',
+                'CONFUSED': '😕',
+                'DISGUSTED': '🤢',
+                'SURPRISED': '😲',
+                'FEAR': '😨'
+            };
+
+            const mainEmotion = (item.emotion || 'UNKNOWN').toUpperCase();
+            document.getElementById('reportEmotionEmoji').textContent = emotionEmojis[mainEmotion] || '✨';
+            document.getElementById('reportMainTitle').textContent = `${mainEmotion} EXPRESSION`;
+
+            // Populate Metrics
+            document.getElementById('metricEmotion').textContent = item.emotion || 'N/A';
+            document.getElementById('metricEmotionConf').textContent = (item.emotion_confidence ?? '0') + '%';
+            document.getElementById('metricGender').textContent = item.gender || 'N/A';
+            document.getElementById('metricGenderConf').textContent = (item.gender_confidence ?? '0') + '%';
+
+            document.getElementById('metricAge').textContent = `${item.age_low ?? '?'}-${item.age_high ?? '?'} yrs`;
+            document.getElementById('metricFaceConf').textContent = (item.face_confidence ?? '0') + '%';
+            
+            formatBooleanBadge('metricSmile', item.smile);
+            document.getElementById('metricTime').textContent = item.uploaded_time || 'Just now';
+
+            formatBooleanBadge('metricBeard', item.beard);
+            formatBooleanBadge('metricMustache', item.mustache);
+            formatBooleanBadge('metricEyeglasses', item.eyeglasses);
+            formatBooleanBadge('metricSunglasses', item.sunglasses);
+
+            // Trigger Confetti Celebration
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#2563eb', '#60a5fa', '#3b82f6', '#10b981', '#f59e0b']
+                });
+            }
+        }
+
+        function formatBooleanBadge(elementId, val) {
+            const el = document.getElementById(elementId);
+            const isTrue = (val === true || val === 'True' || val === 'true');
+            if (isTrue) {
+                el.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-extrabold"><i class="fa-solid fa-check text-xs"></i> Yes</span>`;
+            } else {
+                el.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-sm font-bold"><i class="fa-solid fa-xmark text-xs"></i> No</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
